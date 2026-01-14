@@ -1,20 +1,43 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+// App.tsx
+import React, { useEffect, useState } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import OnboardingScreen from './/screens/OnboardingScreen';
+import MainTabs from './/navigation/MainTabs';
 
-export default function App() {
+type Stage = 'loading' | 'onboarding' | 'main';
+
+const App: React.FC = () => {
+  const [stage, setStage] = useState<Stage>('loading');
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const value = await AsyncStorage.getItem('hasSeenOnboarding');
+        setStage(value === 'true' ? 'main' : 'onboarding');
+      } catch {
+        setStage('onboarding');
+      }
+    };
+    load();
+  }, []);
+
+  const handleOnboardingDone = async () => {
+    await AsyncStorage.setItem('hasSeenOnboarding', 'true');
+    setStage('main');
+  };
+
+  if (stage === 'loading') return null;
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <NavigationContainer>
+      {stage === 'onboarding' ? (
+        <OnboardingScreen onDone={handleOnboardingDone} />
+      ) : (
+        <MainTabs />
+      )}
+    </NavigationContainer>
   );
-}
+};
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default App;
